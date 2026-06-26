@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Dashboard phân tích tuyển dụng toàn diện — theo dõi ngân sách, hiệu suất, SLA và chi phí tuyển dụng theo phòng ban." />
+  <title>Recruiting Pipeline Analytics Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="dashboard">
+
+    <!-- ====== HEADER ====== -->
+    <header class="header" id="dashboard-header">
+      <div class="header-left">
+        <div class="logo">RP</div>
+        <div class="header-title">
+          <h1>Recruiting Pipeline Analytics</h1>
+          <p>Dashboard tổng quan tuyển dụng — Dữ liệu cập nhật 2025–2026</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="date-badge">
+          <span class="dot"></span>
+          <span id="current-date">Loading...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ====== GLOBAL KPI BAR ====== -->
+    <section class="kpi-bar" id="kpi-bar">
+      <div class="kpi-card" id="kpi-budget">
+        <div class="kpi-header">
+          <span class="kpi-label">Tổng Ngân Sách (Budget Max)</span>
+          <div class="kpi-icon teal">💰</div>
+        </div>
+        <div class="kpi-value" id="kpi-budget-value">—</div>
+        <div class="kpi-sub" id="kpi-budget-sub"></div>
+      </div>
+      <div class="kpi-card" id="kpi-openings">
+        <div class="kpi-header">
+          <span class="kpi-label">Vị Trí Tuyển Dụng</span>
+          <div class="kpi-icon purple">👥</div>
+        </div>
+        <div class="kpi-value" id="kpi-openings-value">—</div>
+        <div class="kpi-sub" id="kpi-openings-sub"></div>
+      </div>
+      <div class="kpi-card" id="kpi-filled">
+        <div class="kpi-header">
+          <span class="kpi-label">Tỷ Lệ Hoàn Thành</span>
+          <div class="kpi-icon green">✅</div>
+        </div>
+        <div class="kpi-value" id="kpi-filled-value">—</div>
+        <div class="kpi-sub" id="kpi-filled-sub"></div>
+      </div>
+      <div class="kpi-card" id="kpi-conversion">
+        <div class="kpi-header">
+          <span class="kpi-label">Conversion To Hire (TB)</span>
+          <div class="kpi-icon amber">🎯</div>
+        </div>
+        <div class="kpi-value" id="kpi-conversion-value">—</div>
+        <div class="kpi-sub" id="kpi-conversion-sub"></div>
+      </div>
+    </section>
+
+    <!-- ====== TAB NAVIGATION ====== -->
+    <nav class="tab-nav" id="tab-nav">
+      <button class="tab-btn active" data-tab="overview" id="btn-tab-overview">📊 Tổng Quan Chung</button>
+      <button class="tab-btn" data-tab="business" id="btn-tab-business">💼 Phát Triển KD & Sản Phẩm</button>
+      <button class="tab-btn" data-tab="engineering" id="btn-tab-engineering">⚙️ Kỹ Thuật & Vận Hành</button>
+      <button class="tab-btn" data-tab="cost" id="btn-tab-cost">💲 Phân Tích Chi Phí</button>
+    </nav>
+
+    <!-- ====== TAB CONTENT ====== -->
+    <div class="tab-content" id="tab-content">
+
+      <!-- ===== TAB 0: TỔNG QUAN CHUNG ===== -->
+      <div class="tab-pane active" id="tab-overview">
+        <!-- Row 1: Budget by Dept + Status Distribution -->
+        <div class="section-grid grid-2col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📊</span> Ngân Sách Theo Phòng Ban</h3>
+            <div class="chart-wrapper"><canvas id="budgetByDeptChart"></canvas></div>
+          </div>
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">🔄</span> Phân Bổ Trạng Thái Yêu Cầu</h3>
+            <div class="chart-wrapper"><canvas id="statusDistChart"></canvas></div>
+          </div>
+        </div>
+        <!-- Row 2: Openings vs Filled + Pipeline by Priority -->
+        <div class="section-grid grid-2col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">👥</span> Openings vs Filled Theo Phòng Ban</h3>
+            <div class="chart-wrapper"><canvas id="openingsVsFilledChart"></canvas></div>
+          </div>
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">🚀</span> Pipeline Theo Mức Ưu Tiên</h3>
+            <div class="chart-wrapper"><canvas id="pipelineByPriorityChart"></canvas></div>
+          </div>
+        </div>
+        <!-- Row 3: Full-width Detailed Table -->
+        <div class="section-grid grid-1col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📋</span> Tổng Quan Tất Cả Yêu Cầu Tuyển Dụng</h3>
+            <div class="table-wrapper" id="overview-table-wrapper">
+              <!-- rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 1: PHÁT TRIỂN KD & SẢN PHẨM ===== -->
+      <div class="tab-pane" id="tab-business">
+        <!-- Business Analytics & Reporting -->
+        <div class="section-grid grid-2col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📈</span> Phân Tích Kinh Doanh & Báo Cáo</h3>
+            <p class="section-desc">Theo dõi các vị trí Data Engineer — xương sống của Business Analytics. Ngân sách dao động từ 24.300 (Junior) đến 101.250 (Manager).</p>
+            <div class="chart-wrapper sm"><canvas id="bizAnalyticsBudgetChart"></canvas></div>
+          </div>
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">🎨</span> Product Owner & Design</h3>
+            <p class="section-desc">UX Researcher, Product Designer, Product Manager — các vị trí chiến lược định hình sản phẩm.</p>
+            <div class="chart-wrapper sm"><canvas id="productDesignBudgetChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- R&D + Project Management -->
+        <div class="section-grid grid-2col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">🔬</span> R&D (Research & Development)</h3>
+            <p class="section-desc">Tập trung vào nghiên cứu người dùng và thử nghiệm sản phẩm mới.</p>
+            <div id="rd-info" class="info-block">
+              <!-- rendered by JS -->
+            </div>
+            <div class="table-wrapper" id="rd-table-wrapper"></div>
+          </div>
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📋</span> Project Management</h3>
+            <p class="section-desc">Tiến độ lấp đầy các vị trí quản lý sản phẩm và điều phối.</p>
+            <div id="pm-info" class="info-block">
+              <!-- rendered by JS -->
+            </div>
+            <div class="table-wrapper" id="pm-table-wrapper"></div>
+          </div>
+        </div>
+
+        <!-- Full Table: All Business/Product Positions -->
+        <div class="section-grid grid-1col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📄</span> Chi Tiết Vị Trí — Khối Kinh Doanh & Sản Phẩm</h3>
+            <div class="table-wrapper" id="business-table-wrapper"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 2: KỸ THUẬT & VẬN HÀNH ===== -->
+      <div class="tab-pane" id="tab-engineering">
+        <!-- Tech Spec & CTO + SLA -->
+        <div class="section-grid grid-2col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">🏗️</span> Tech Spec & CTO — SLA Compliance</h3>
+            <p class="section-desc">Theo dõi số ngày mở yêu cầu so với cam kết SLA cho các vị trí Engineering có mức ưu tiên cao.</p>
+            <div class="chart-wrapper"><canvas id="slaComplianceChart"></canvas></div>
+          </div>
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">💻</span> Ngân Sách Phát Triển Backend & Frontend</h3>
+            <p class="section-desc">Frontend Engineer, DevOps Engineer — ngân sách cho kỹ sư Senior dao động 48.000–64.800.</p>
+            <div class="chart-wrapper"><canvas id="engBudgetChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- QC + Operations -->
+        <div class="section-grid grid-2col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">🔍</span> QC (Quality Control)</h3>
+            <p class="section-desc">Kiểm soát chất lượng kỹ thuật trong các đợt tuyển dụng Engineering.</p>
+            <div id="qc-info" class="info-block">
+              <!-- rendered by JS -->
+            </div>
+            <div class="chart-wrapper sm"><canvas id="qcPipelineChart"></canvas></div>
+          </div>
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📦</span> Operation Logistics</h3>
+            <p class="section-desc">Supply Planner, Ops Manager, Operations Analyst — phân tích chi phí và thời gian tuyển.</p>
+            <div class="chart-wrapper sm"><canvas id="opsBudgetChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Full Table: Engineering & Ops Positions -->
+        <div class="section-grid grid-1col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📄</span> Chi Tiết Vị Trí — Khối Kỹ Thuật & Vận Hành</h3>
+            <div class="table-wrapper" id="engineering-table-wrapper"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 3: PHÂN TÍCH CHI PHÍ ===== -->
+      <div class="tab-pane" id="tab-cost">
+        <!-- Cost Summary Cards -->
+        <div class="cost-summary" id="cost-summary">
+          <div class="cost-card">
+            <div class="cost-icon">💰</div>
+            <div class="cost-value teal" id="cost-total-budget">—</div>
+            <div class="cost-label">Tổng Ngân Sách</div>
+          </div>
+          <div class="cost-card">
+            <div class="cost-icon">🚫</div>
+            <div class="cost-value red" id="cost-cancelled">—</div>
+            <div class="cost-label">Ngân Sách Bị Hủy</div>
+          </div>
+          <div class="cost-card">
+            <div class="cost-icon">📊</div>
+            <div class="cost-value purple" id="cost-avg">—</div>
+            <div class="cost-label">Ngân Sách TB / Vị Trí</div>
+          </div>
+          <div class="cost-card">
+            <div class="cost-icon">⚡</div>
+            <div class="cost-value amber" id="cost-utilization">—</div>
+            <div class="cost-label">Tỷ Lệ Lãng Phí</div>
+          </div>
+        </div>
+
+        <!-- Budget by Seniority + Cancelled Waste -->
+        <div class="section-grid grid-2col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📊</span> Phân Bổ Ngân Sách Theo Seniority</h3>
+            <p class="section-desc">So sánh tổng Budget_Max giữa các cấp Junior, Mid, Senior, Lead/Manager theo từng phòng ban.</p>
+            <div class="chart-wrapper"><canvas id="budgetBySeniorityChart"></canvas></div>
+          </div>
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">🚫</span> Chi Phí Lãng Phí (Cancelled Reqs)</h3>
+            <p class="section-desc">Ngân sách từ các vị trí bị hủy — đánh giá nguồn lực bị lãng phí.</p>
+            <div class="chart-wrapper"><canvas id="cancelledBudgetChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Budget vs Days Open Scatter -->
+        <div class="section-grid grid-1col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">🔗</span> Tương Quan Ngân Sách & Thời Gian Tuyển</h3>
+            <p class="section-desc">Phân tích liệu các vị trí có ngân sách cao (Budget_Max > 80.000) có giúp giảm số ngày mở (Days Open) hay không.</p>
+            <div class="chart-wrapper lg"><canvas id="budgetVsDaysChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Cancelled Positions Detail Table -->
+        <div class="section-grid grid-1col">
+          <div class="section-card">
+            <h3 class="section-title"><span class="icon">📋</span> Chi Tiết Các Vị Trí Bị Hủy</h3>
+            <div class="table-wrapper" id="cancelled-table-wrapper"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-content -->
+
+    <!-- ====== FOOTER ====== -->
+    <footer class="footer">
+      <p>Recruiting Pipeline Analytics Dashboard &copy; 2026 — Dữ liệu từ Recruiting_Pipeline_Analytics_Dataset.csv</p>
+    </footer>
+
+  </div><!-- /dashboard -->
+
+  <script src="app.js"></script>
+</body>
+</html>
